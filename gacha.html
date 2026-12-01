@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>三班帮派抽卡 · DEMO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zhi+Mang+Xing&family=Long+Cang&family=ZCOOL+XiaoWei&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --gold:#d4af37;
+    --gold-bright:#ffe45c;
+    --ink:#0a0d17;
+    --panel:rgba(18,23,40,.72);
+    --line:rgba(255,255,255,.12);
+    --text:#eef1f8;
+    --muted:#8b93a7;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    color:var(--text);
+    background:
+      radial-gradient(1200px 700px at 50% -10%, #1b2340 0%, transparent 60%),
+      radial-gradient(900px 600px at 85% 110%, #231a3a 0%, transparent 55%),
+      radial-gradient(700px 500px at 8% 90%, #16243b 0%, transparent 55%),
+      linear-gradient(180deg, #0b0e1a 0%, #0a0d17 55%, #070910 100%);
+    background-attachment:fixed;
+    min-height:100vh;
+    overflow-x:hidden;
+    user-select:none;
+  }
+  /* 背景氛围光斑 */
+  .bg-orb{position:fixed;border-radius:50%;filter:blur(70px);opacity:.5;pointer-events:none;z-index:0;}
+  .bg-orb.a{width:340px;height:340px;left:-120px;top:6%;background:radial-gradient(circle,#3b5bd6,transparent 70%);animation:drift 14s ease-in-out infinite;}
+  .bg-orb.b{width:420px;height:420px;right:-160px;top:34%;background:radial-gradient(circle,#b98a1e,transparent 70%);animation:drift 18s ease-in-out infinite reverse;}
+  .bg-orb.c{width:300px;height:300px;left:16%;bottom:-120px;background:radial-gradient(circle,#6b2fd0,transparent 70%);animation:drift 16s ease-in-out infinite;}
+  @keyframes drift{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(30px,-22px) scale(1.12)}}
+
+  #app{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:28px 16px 40px;}
+
+  /* ---------- 标题 ---------- */
+  header{text-align:center;margin-bottom:6px;}
+  header .eyebrow{font-size:11px;letter-spacing:.42em;color:var(--gold);text-transform:uppercase;margin-bottom:8px;font-weight:700;}
+  header h1{
+    font-family:"ZCOOL XiaoWei","Noto Sans SC",serif;
+    font-size:clamp(34px,8vw,54px);
+    font-weight:900;
+    letter-spacing:.06em;
+    background:linear-gradient(180deg,#fff 10%,#ffedb0 45%,#d4af37 90%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 2px 10px rgba(212,175,55,.35));
+    line-height:1.1;
+  }
+  header h1 .demo{
+    font-family:"Noto Sans SC",sans-serif;font-size:.34em;font-weight:700;
+    background:linear-gradient(180deg,#333,#111);-webkit-background-clip:text;background-clip:text;
+    border:1px solid var(--gold);border-radius:8px;padding:2px 9px;margin-left:10px;
+    color:var(--gold);vertical-align:.28em;letter-spacing:.1em;
+  }
+  header .sub{color:var(--muted);font-size:12px;letter-spacing:.28em;margin-top:8px;}
+
+  /* ---------- 舞台 / 卡牌 ---------- */
+  .stage{
+    position:relative;perspective:1400px;margin:18px auto 8px;
+    display:flex;align-items:center;justify-content:center;
+    width:min(88vw,330px);aspect-ratio:5/7;
+  }
+  .rays-wrap{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:1;}
+  .rays{width:640px;height:640px;border-radius:50%;opacity:0;mix-blend-mode:screen;}
+
+  .card{
+    position:relative;width:100%;height:100%;z-index:2;cursor:pointer;
+    transition:filter .25s ease, box-shadow .25s ease;
+  }
+  .card:hover{filter:brightness(1.06);}
+  .card.reveal{animation:cardPop .62s cubic-bezier(.18,1.35,.38,1) both;}
+  @keyframes cardPop{0%{transform:scale(0) rotate(-4deg);opacity:0}55%{transform:scale(1.05) rotate(0deg);opacity:1}100%{transform:scale(1)}}
+  .card-inner{
+    position:absolute;inset:0;transform-style:preserve-3d;
+    transition:transform .7s cubic-bezier(.4,.05,.2,1);
+  }
+  .card.flipped .card-inner{transform:rotateY(180deg);}
+  .card-face{
+    position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+    border-radius:18px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.55);
+  }
+
+  /* ---------- 卡面（正面） ---------- */
+  .card-front{
+    --c1:#4d8dff;--c2:#1e5fd6;--glow:rgba(77,141,255,.55);--c1a:rgba(77,141,255,.46);
+    display:flex;flex-direction:column;align-items:center;
+    padding:14px 14px 12px;
+    background:
+      radial-gradient(140% 90% at 50% -8%, var(--c1a), transparent 55%),
+      linear-gradient(180deg,#151a2e 0%,#0d1120 58%,#080a14 100%);
+    border:2px solid var(--c1);
+    box-shadow:0 0 0 1px rgba(0,0,0,.6) inset, 0 0 34px var(--glow);
+    text-align:center;
+  }
+  .card-front::after{ /* 高光扫过 */
+    content:"";position:absolute;inset:0;border-radius:16px;pointer-events:none;
+    background:linear-gradient(120deg,transparent 20%,rgba(255,255,255,.14) 45%,transparent 62%);
+    background-size:260% 100%;animation:sheen 6s linear infinite;
+  }
+  @keyframes sheen{0%{background-position:130% 0}100%{background-position:-130% 0}}
+  .card-front::before{ /* 内衬纹路 */
+    content:"";position:absolute;inset:7px;border-radius:12px;
+    border:1px solid rgba(255,255,255,.10);pointer-events:none;
+  }
+
+  .corner{position:absolute;top:8px;left:11px;font-size:9px;letter-spacing:.2em;color:var(--muted);}
+  .level-badge{
+    position:relative;z-index:2;margin-top:6px;
+    font-family:"ZCOOL XiaoWei","Noto Sans SC",serif;
+    font-size:26px;font-weight:900;line-height:1;letter-spacing:.04em;
+    padding:7px 16px 8px;border-radius:10px;
+    background:linear-gradient(180deg,var(--c1),var(--c2));
+    color:#0a0c14;
+    box-shadow:0 4px 16px var(--glow), 0 1px 0 rgba(255,255,255,.4) inset;
+    text-shadow:0 1px 0 rgba(255,255,255,.3);
+  }
+  .card-name{
+    position:relative;z-index:2;margin-top:9px;
+    font-family:"ZCOOL XiaoWei","Noto Sans SC",serif;
+    font-size:30px;font-weight:900;letter-spacing:.1em;
+    color:#fff;text-shadow:0 0 18px var(--glow);
+  }
+  .card-tag{position:relative;z-index:2;margin-top:2px;font-size:10px;letter-spacing:.3em;color:var(--c1);font-weight:700;}
+  .radar-wrap{position:relative;z-index:2;flex:1;width:100%;min-height:0;display:flex;align-items:center;justify-content:center;}
+  .radar-wrap svg{width:100%;height:100%;max-height:100%;}
+  .foot-tag{
+    position:relative;z-index:2;font-size:10px;letter-spacing:.24em;color:var(--muted);
+    border-top:1px solid var(--line);width:78%;padding-top:7px;
+  }
+  .foot-tag b{color:var(--c1);font-weight:700;}
+
+  /* 稀有度专属配色 */
+  .card-front[data-rarity="SR"]{--c1:#ffd54a;--c2:#f0a500;--glow:rgba(255,213,74,.5);--c1a:rgba(255,213,74,.46);}
+  .card-front[data-rarity="SSR"]{--c1:#ffc933;--c2:#e8960c;--glow:rgba(255,201,51,.62);--c1a:rgba(255,201,51,.46);}
+  .card-front[data-rarity="SSS"]{--c1:#ffe45c;--c2:#ffae00;--glow:rgba(255,228,92,.72);--c1a:rgba(255,228,92,.5);}
+  .card-front[data-rarity="SSS"] .level-badge{
+    background:linear-gradient(180deg,#fff8d6,#ffe45c 30%,#ffae00);
+    animation:shimmer 2.2s linear infinite;
+  }
+  @keyframes shimmer{
+    0%{filter:brightness(1)}50%{filter:brightness(1.35) saturate(1.2)}100%{filter:brightness(1)}
+  }
+  .card-front[data-rarity="XS"]{--c1:#d4af37;--c2:#191008;--glow:rgba(212,175,55,.8);--c1a:rgba(212,175,55,.28);
+    background:
+      radial-gradient(120% 80% at 50% -8%, var(--c1a), transparent 55%),
+      linear-gradient(180deg,#16110a 0%,#0a0805 58%,#060504 100%);
+    border:2px solid var(--c1);
+  }
+  .card-front[data-rarity="XS"] .level-badge{
+    background:linear-gradient(180deg,#1c1408,#2a1f0a);
+    color:var(--gold-bright);
+    text-shadow:0 0 12px rgba(255,228,92,.8);
+    box-shadow:0 0 20px rgba(212,175,55,.8), 0 1px 0 rgba(255,255,255,.25) inset;
+  }
+  .card-front[data-rarity="XS"] .card-name{color:#ffe9a8;}
+
+  /* ---------- 卡背（背面） ---------- */
+  .card-back{
+    transform:rotateY(180deg);
+    display:flex;align-items:center;justify-content:center;
+    background:
+      radial-gradient(circle at 50% 42%, rgba(212,175,55,.16), transparent 52%),
+      repeating-linear-gradient(45deg, rgba(212,175,55,.05) 0 2px, transparent 2px 9px),
+      linear-gradient(160deg,#14100a 0%,#0c0905 60%,#080604 100%);
+    border:2px solid var(--gold);
+    box-shadow:0 0 0 1px rgba(0,0,0,.7) inset, 0 0 30px rgba(212,175,55,.28);
+  }
+  .back-frame{
+    position:relative;width:82%;height:86%;border-radius:12px;
+    border:1px solid rgba(212,175,55,.55);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:6px;padding:14px;
+  }
+  .back-frame::before,.back-frame::after{
+    content:"";position:absolute;width:34px;height:34px;
+    border:2px solid var(--gold);opacity:.75;
+  }
+  .back-frame::before{top:-1px;left:-1px;border-right:0;border-bottom:0;border-top-left-radius:12px;}
+  .back-frame::after{bottom:-1px;right:-1px;border-left:0;border-top:0;border-bottom-right-radius:12px;}
+  .back-text{
+    font-family:"Zhi Mang Xing","Long Cang","STXingkai","华文行楷","KaiTi","楷体",cursive;
+    font-size:92px;line-height:1;font-weight:400;
+    background:linear-gradient(180deg,#fff2b0 5%,#ffd95c 40%,#b8860b 92%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 14px rgba(212,175,55,.55)) drop-shadow(0 2px 2px rgba(0,0,0,.7));
+  }
+  .back-sub{font-size:11px;letter-spacing:.5em;color:var(--gold);opacity:.85;margin-left:.5em;}
+  .back-hint{position:absolute;bottom:13px;font-size:9px;letter-spacing:.28em;color:var(--muted);opacity:.6;}
+
+  /* 占位（未抽卡时） */
+  .placeholder{
+    position:absolute;inset:0;z-index:2;border-radius:18px;
+    border:2px dashed rgba(212,175,55,.4);
+    background:rgba(8,11,20,.92);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+    color:var(--muted);text-align:center;transition:opacity .3s ease;
+  }
+  .placeholder.hidden{opacity:0;pointer-events:none;}
+  .placeholder .q{font-family:"ZCOOL XiaoWei",serif;font-size:64px;color:rgba(212,175,55,.7);line-height:1;}
+  .placeholder .t{font-size:13px;letter-spacing:.3em;}
+
+  .flip-hint{margin:10px 0 2px;font-size:11px;letter-spacing:.16em;color:var(--muted);}
+  .flip-hint b{color:var(--gold);font-weight:700;}
+
+  /* ---------- 操作区 ---------- */
+  .controls{display:flex;flex-direction:column;align-items:center;gap:16px;margin:16px 0 6px;}
+  #drawBtn{
+    position:relative;font-family:"ZCOOL XiaoWei","Noto Sans SC",serif;
+    font-size:26px;font-weight:900;letter-spacing:.3em;padding:14px 52px 16px;
+    color:#241a05;border:0;border-radius:14px;cursor:pointer;
+    background:linear-gradient(180deg,#fff3c4,#ffd54a 45%,#d4af37);
+    box-shadow:0 6px 0 #8a6d1c, 0 10px 28px rgba(212,175,55,.45), 0 1px 0 rgba(255,255,255,.7) inset;
+    transition:transform .08s ease, box-shadow .08s ease, filter .2s;
+  }
+  #drawBtn:hover{filter:brightness(1.06);}
+  #drawBtn:active{transform:translateY(5px);box-shadow:0 1px 0 #8a6d1c, 0 4px 14px rgba(212,175,55,.4), 0 1px 0 rgba(255,255,255,.6) inset;}
+  #drawBtn:disabled{filter:saturate(.35) brightness(.7);cursor:default;transform:none;box-shadow:0 6px 0 #6b6138,0 10px 28px rgba(0,0,0,.3);}
+
+  /* 概率图例 */
+  .rates{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:560px;}
+  .rate{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text);
+    background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 11px;}
+  .rate .dot{width:10px;height:10px;border-radius:50%;box-shadow:0 0 8px currentColor;}
+  .rate .p{color:var(--gold-bright);font-weight:700;margin-left:2px;}
+
+  /* ---------- 图鉴 / 收集 ---------- */
+  .collection{margin-top:20px;width:100%;max-width:560px;text-align:center;}
+  .collection h2{font-size:13px;letter-spacing:.3em;color:var(--muted);font-weight:700;margin-bottom:12px;}
+  .collection h2 span{color:var(--gold-bright);}
+  .grid{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;}
+  .chara{
+    display:flex;align-items:center;gap:9px;padding:9px 14px;border-radius:12px;min-width:150px;
+    background:var(--panel);border:1px solid var(--line);transition:transform .2s, border-color .2s;
+  }
+  .chara.got{border-color:var(--c,var(--line));box-shadow:0 0 14px var(--ca,rgba(212,175,55,.4));}
+  .chara .lvl{font-weight:900;font-size:14px;width:42px;text-align:center;padding:3px 0;border-radius:6px;color:#0a0c14;
+    background:linear-gradient(180deg,var(--c,#888),#141414);}
+  .chara .nm{font-size:14px;font-weight:700;}
+  .chara .cnt{margin-left:auto;font-size:13px;color:var(--gold-bright);font-weight:700;}
+  .chara .cnt::before{content:"×";font-size:11px;opacity:.8;margin-right:1px;}
+
+  footer{margin-top:26px;font-size:10px;letter-spacing:.2em;color:var(--muted);opacity:.6;text-align:center;}
+
+  /* ---------- 特效 ---------- */
+  #fx{position:fixed;inset:0;pointer-events:none;z-index:40;}
+  #flash{position:fixed;inset:0;pointer-events:none;z-index:39;opacity:0;mix-blend-mode:screen;}
+  #flash.active{animation:flashAnim .65s ease-out;}
+  @keyframes flashAnim{0%{opacity:0}18%{opacity:1}100%{opacity:0}}
+  .rays.active{animation:raysIn 1.35s ease-out forwards;}
+  @keyframes raysIn{0%{opacity:0;transform:scale(.35) rotate(0)}22%{opacity:1}100%{opacity:0;transform:scale(1.5) rotate(130deg)}}
+  #app.shake{animation:shake .5s ease;}
+  @keyframes shake{
+    0%,100%{transform:translate(0,0)}10%{transform:translate(-7px,3px)}20%{transform:translate(7px,-4px)}
+    30%{transform:translate(-6px,-2px)}40%{transform:translate(5px,4px)}50%{transform:translate(-4px,2px)}
+    60%{transform:translate(4px,-2px)}70%{transform:translate(-2px,1px)}80%{transform:translate(2px,-1px)}90%{transform:translate(-1px,0)}
+  }
+
+  @media (max-width:420px){
+    .back-text{font-size:74px;}
+    .card-name{font-size:26px;}
+  }
+</style>
+</head>
+<body>
+  <div class="bg-orb a"></div>
+  <div class="bg-orb b"></div>
+  <div class="bg-orb c"></div>
+  <canvas id="fx"></canvas>
+  <div id="flash"></div>
+
+  <div id="app">
+    <header>
+      <div class="eyebrow">CLASS THREE GANG · GACHA</div>
+      <h1>三班帮派<span>抽卡</span><span class="demo">DEMO</span></h1>
+      <div class="sub">碰运气 · 抽大佬 · 五档稀有度</div>
+    </header>
+
+    <div class="stage" id="stage">
+      <div class="rays-wrap"><div class="rays" id="rays"></div></div>
+
+      <div class="card" id="card">
+        <div class="card-inner" id="cardInner">
+          <div class="card-face card-front" id="cardFront" data-rarity="R">
+            <div class="corner">三班帮派</div>
+            <div class="level-badge" id="levelBadge">R</div>
+            <div class="card-name" id="cardName">—</div>
+            <div class="card-tag" id="cardTag">稀有</div>
+            <div class="radar-wrap" id="radarWrap"></div>
+            <div class="foot-tag">六维战力 · <b id="footRarity">R</b></div>
+          </div>
+          <div class="card-face card-back">
+            <div class="back-frame">
+              <span class="back-text">三班</span>
+              <span class="back-sub">帮派</span>
+            </div>
+            <div class="back-hint">CLASS 3 · GANG</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="placeholder" id="placeholder">
+        <div class="q">?</div>
+        <div class="t">点击下方按钮抽卡</div>
+      </div>
+    </div>
+
+    <div class="flip-hint">点<b>卡牌</b>可翻面 · 背面「三班」行书金字</div>
+
+    <div class="controls">
+      <button id="drawBtn">抽 卡</button>
+      <div class="rates" id="rates"></div>
+    </div>
+
+    <div class="collection">
+      <h2>抽卡图鉴 · 已抽 <span id="total">0</span> 次</h2>
+      <div class="grid" id="grid"></div>
+    </div>
+
+    <footer>三班帮派抽卡 · DEMO 版 · 仅作娱乐</footer>
+  </div>
+
+<script>
+/* ============ 数据 ============ */
+const ATTRIBUTES = ['扫码值','梁文值','真神值','殷浩值','lnx值','综合值'];
+
+const RARITY = {
+  R:   { label:'R',   prob:0.40, name:'稀有',       c1:'#4d8dff', c2:'#1e5fd6' },
+  SR:  { label:'SR',  prob:0.30, name:'超稀有',     c1:'#ffd54a', c2:'#f0a500' },
+  SSR: { label:'SSR', prob:0.15, name:'超超稀有',   c1:'#ffc933', c2:'#e8960c' },
+  SSS: { label:'SSS', prob:0.10, name:'闪光超稀有', c1:'#ffe45c', c2:'#ffae00', shine:true },
+  XS:  { label:'XS',  prob:0.05, name:'至尊黑金',   c1:'#d4af37', c2:'#191008', blackgold:true },
+};
+
+const CARDS = [
+  { level:'R',   name:'殷皓天', stats:[5,1,7,10,4,5] },
+  { level:'SR',  name:'梁文杰', stats:[3,10,8,4,2,6] },
+  { level:'SSR', name:'周海扬', stats:[3,7,9,5,7,8] },
+  { level:'SSS', name:'徐国一', stats:[2,5,7,5,8,9] },
+  { level:'XS',  name:'李南兴', stats:[0,6,7,4,10,10] },
+];
+
+/* ============ DOM ============ */
+const $ = s => document.querySelector(s);
+const card = $('#card'), cardInner = $('#cardInner'), cardFront = $('#cardFront');
+const levelBadge = $('#levelBadge'), cardName = $('#cardName'), cardTag = $('#cardTag');
+const radarWrap = $('#radarWrap'), footRarity = $('#footRarity');
+const placeholder = $('#placeholder'), drawBtn = $('#drawBtn');
+const rates = $('#rates'), grid = $('#grid'), total = $('#total');
+const rays = $('#rays'), flash = $('#flash'), stage = $('#stage'), app = $('#app');
+
+const counts = Object.fromEntries(CARDS.map(c => [c.name, 0]));
+let totalDraws = 0, busy = false;
+
+/* ============ 概率图例 ============ */
+rates.innerHTML = Object.values(RARITY).map(r =>
+  `<span class="rate" style="--c:${r.c1}"><span class="dot" style="background:${r.c1};color:${r.c1}"></span>${r.label} <span class="p">${Math.round(r.prob*100)}%</span></span>`
+).join('');
+
+/* ============ 图鉴 ============ */
+function hexToRgba(hex, a){
+  const m = hex.replace('#','');
+  const r = parseInt(m.substring(0,2),16), g = parseInt(m.substring(2,4),16), b = parseInt(m.substring(4,6),16);
+  return `rgba(${r},${g},${b},${a})`;
+}
+function renderGrid(){
+  grid.innerHTML = CARDS.map(c => {
+    const r = RARITY[c.level];
+    const got = counts[c.name] > 0;
+    return `<div class="chara ${got?'got':''}" style="--c:${r.c1};--ca:${hexToRgba(r.c1,.45)}">
+      <span class="lvl" style="--c:${r.c1}">${r.label}</span>
+      <span class="nm">${c.name}</span>
+      <span class="cnt">${counts[c.name]}</span>
+    </div>`;
+  }).join('');
+  total.textContent = totalDraws;
+}
+renderGrid();
+
+/* ============ 六边形雷达图 ============ */
+function coord(cx, cy, r, i){
+  const a = -Math.PI/2 + i * (Math.PI*2/6);
+  return [cx + r*Math.cos(a), cy + r*Math.sin(a)];
+}
+function renderRadar(card){
+  const R = 96, cx = 170, cy = 170, n = ATTRIBUTES.length;
+  const c1 = RARITY[card.level].c1;
+  let s = `<svg viewBox="0 0 340 340" xmlns="http://www.w3.org/2000/svg">`;
+  // 网格（2/4/6/8/10 五圈）
+  for(const lvl of [2,4,6,8,10]){
+    const pts = [];
+    for(let i=0;i<n;i++) pts.push(coord(cx,cy,R*lvl/10,i).map(v=>v.toFixed(1)).join(','));
+    s += `<polygon points="${pts.join(' ')}" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="1"/>`;
+  }
+  // 轴线
+  for(let i=0;i<n;i++){
+    const [x,y] = coord(cx,cy,R,i);
+    s += `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,0.14)" stroke-width="1"/>`;
+  }
+  // 数据多边形
+  const dp = [];
+  for(let i=0;i<n;i++){
+    const r = R * card.stats[i]/10;
+    dp.push(coord(cx,cy,r,i).map(v=>v.toFixed(1)).join(','));
+  }
+  s += `<polygon points="${dp.join(' ')}" fill="${c1}" fill-opacity="0.32" stroke="${c1}" stroke-width="2" stroke-linejoin="round"/>`;
+  // 顶点 + 数值
+  for(let i=0;i<n;i++){
+    const v = card.stats[i];
+    const r = R * v/10;
+    const [dx,dy] = coord(cx,cy,r,i);
+    s += `<circle cx="${dx.toFixed(1)}" cy="${dy.toFixed(1)}" r="2.6" fill="${c1}"/>`;
+    const lr = Math.min(r + 13, R + 15);
+    const [tx,ty] = coord(cx,cy,lr,i);
+    s += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" font-size="11" font-weight="700" fill="#fff" text-anchor="middle" dominant-baseline="middle" style="paint-order:stroke;stroke:rgba(0,0,0,.55);stroke-width:3">${v}</text>`;
+  }
+  // 属性名标签
+  const LR = R + 30;
+  for(let i=0;i<n;i++){
+    const [x,y] = coord(cx,cy,LR,i);
+    const anchor = (i===1||i===2) ? 'start' : (i===4||i===5) ? 'end' : 'middle';
+    s += `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="12" font-weight="700" fill="rgba(255,255,255,0.88)" text-anchor="${anchor}" dominant-baseline="middle">${ATTRIBUTES[i]}</text>`;
+  }
+  s += `</svg>`;
+  radarWrap.innerHTML = s;
+}
+
+/* ============ 卡牌渲染 ============ */
+function setCard(card){
+  const r = RARITY[card.level];
+  cardFront.dataset.rarity = card.level;
+  levelBadge.textContent = r.label;
+  cardName.textContent = card.name;
+  cardTag.textContent = r.name;
+  footRarity.textContent = r.label;
+  renderRadar(card);
+}
+
+/* ============ 权重随机 ============ */
+function pickCard(){
+  let t = Math.random(), acc = 0;
+  for(const r of Object.values(RARITY)){
+    acc += r.prob;
+    if(t < acc) return CARDS.find(c => c.level === r.label);
+  }
+  return CARDS[0];
+}
+
+/* ============ 粒子特效 ============ */
+const cv = $('#fx'), ctx = cv.getContext('2d');
+let W, H, particles = [];
+function resize(){ W = cv.width = innerWidth; H = cv.height = innerHeight; }
+resize(); addEventListener('resize', resize);
+
+function burst(cx, cy, r){
+  const n = {R:18, SR:28, SSR:42, SSS:64, XS:96}[r.label];
+  const cols = r.blackgold ? ['#d4af37','#ffd700','#fff2b0','#b8860b','#f5e6b0']
+             : [r.c1, r.c2, '#ffffff', r.c1];
+  for(let i=0;i<n;i++){
+    const a = Math.random()*Math.PI*2, sp = 2.5 + Math.random()*9.5;
+    particles.push({ x:cx, y:cy, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp - 2.5,
+      life:1, decay:0.008 + Math.random()*0.02, size:1.6 + Math.random()*3.4,
+      color:cols[(Math.random()*cols.length)|0], g:0.09 + Math.random()*0.07 });
+  }
+  if(r.shine || r.blackgold || r.label==='SSR'){
+    particles.push({ type:'ring', x:cx, y:cy, r:12, vr:7, life:1, decay:0.022, color:r.c1 });
+  }
+  if(r.blackgold){
+    particles.push({ type:'ring', x:cx, y:cy, r:12, vr:4, life:1, decay:0.03, color:'#fff2b0' });
+  }
+}
+function loop(){
+  ctx.clearRect(0,0,W,H);
+  for(let i=particles.length-1;i>=0;i--){
+    const p = particles[i]; p.life -= p.decay;
+    if(p.life <= 0){ particles.splice(i,1); continue; }
+    if(p.type === 'ring'){
+      p.r += p.vr;
+      ctx.globalAlpha = p.life; ctx.strokeStyle = p.color; ctx.lineWidth = 3.2*p.life;
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.stroke();
+    } else {
+      p.vy += p.g; p.x += p.vx; p.y += p.vy;
+      ctx.globalAlpha = p.life; ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.size*p.life,0,Math.PI*2); ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1; requestAnimationFrame(loop);
+}
+loop();
+
+/* ============ 稀有度特效（射线/闪光/震动） ============ */
+function playEffect(r){
+  const cx = innerWidth/2, cy = innerHeight*0.42;
+  if(r.label==='SSR' || r.shine || r.blackgold){
+    rays.style.background = `repeating-conic-gradient(from 0deg at 50% 50%, ${r.c1} 0deg 9deg, transparent 9deg 28deg)`;
+    rays.classList.remove('active'); void rays.offsetWidth; rays.classList.add('active');
+  }
+  flash.style.background = r.blackgold
+    ? `radial-gradient(circle at 50% 45%, rgba(255,228,92,.9), rgba(212,175,55,.4) 45%, transparent 70%)`
+    : `radial-gradient(circle at 50% 45%, ${r.c1}cc, ${r.c1}44 45%, transparent 70%)`;
+  flash.classList.remove('active'); void flash.offsetWidth; flash.classList.add('active');
+
+  if(r.shine || r.blackgold){
+    app.classList.remove('shake'); void app.offsetWidth; app.classList.add('shake');
+  }
+  burst(cx, cy, r);
+}
+
+/* ============ 抽卡流程 ============ */
+function draw(){
+  if(busy) return;
+  busy = true; drawBtn.disabled = true;
+
+  const c = pickCard(), r = RARITY[c.level];
+  card.classList.remove('flipped');
+  setCard(c);
+  placeholder.classList.add('hidden');
+  card.classList.remove('reveal'); void card.offsetWidth;
+
+  playEffect(r);
+  setTimeout(() => {
+    card.classList.add('reveal');
+    counts[c.name]++; totalDraws++; renderGrid();
+  }, 130);
+
+  setTimeout(() => { busy = false; drawBtn.disabled = false; }, 1200);
+}
+
+drawBtn.addEventListener('click', draw);
+card.addEventListener('click', () => card.classList.toggle('flipped'));
+document.addEventListener('keydown', e => {
+  if(e.code === 'Space'){ e.preventDefault(); draw(); }
+});
+</script>
+</body>
+</html>
